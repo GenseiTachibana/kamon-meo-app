@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>花紋マップ</title>
+<meta name="description" content="Googleマップの登録の確認">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="花紋マップ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1F2C5C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #F4F5F8; --surface: #FFFFFF; --ink: #222A3A; --muted: #6A7183; --line: #DEDEDE;
+    --brand: #1F2C5C; --brand-ink: #FFFFFF; --accent: #314a89; --accent-soft: #ECEFF6; --gold: #b09000;
+    --ok: #2E6B4A; --ok-soft: #E4F1EA; --warn: #8A6400; --warn-soft: #FBF3DC; --danger: #B3402F; --done: #EEEFF2;
+    --shadow: 0 1px 2px rgba(31,44,92,.06), 0 4px 14px rgba(31,44,92,.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0E1320; --surface: #171E30; --ink: #E7EAF2; --muted: #A2A9BB; --line: #2B3550;
+      --brand: #141c38; --brand-ink: #E7EAF2; --accent: #8FA6E0; --accent-soft: #1F2A47; --gold: #D9BC3A;
+      --ok: #7CCB9F; --ok-soft: #1B3328; --warn: #EBC45E; --warn-soft: #3A3119; --danger: #F08A7A; --done: #222A3F; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    font-size: 17px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: var(--brand-ink);
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 12px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 2px solid var(--gold); }
+  header img { width: 34px; height: 34px; border-radius: 8px; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 700; flex: 1; line-height: 1.3; letter-spacing: .04em;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; }
+  header h1 small { display: block; font-size: 11.5px; font-weight: 400; opacity: .75; font-family: -apple-system, "Hiragino Sans", sans-serif; letter-spacing: 0; }
+  .iconbtn { appearance: none; border: 0; background: rgba(255,255,255,.12); color: var(--brand-ink); width: 40px; height: 40px;
+    border-radius: 12px; display: grid; place-items: center; cursor: pointer; }
+  .iconbtn svg { width: 20px; height: 20px; }
+  .iconbtn.spin svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 16px calc(env(safe-area-inset-bottom) + 130px); }
+  .banner { background: var(--accent-soft); border-radius: 12px; padding: 10px 14px; font-size: 14.5px; margin-bottom: 14px; }
+  .banner.err { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+  .banner.ok { background: var(--ok-soft); color: var(--ok); }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .card { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--line);
+    padding: 14px 16px; margin-bottom: 12px; display: block; color: inherit; text-decoration: none; }
+  .card h3 { font-size: 16.5px; line-height: 1.55; margin: 4px 0 2px; }
+  .section-title { font-size: 13.5px; color: var(--muted); font-weight: 800; margin: 22px 2px 8px; letter-spacing: .06em; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip { font-size: 12px; padding: 1px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .chip.st-wait { background: var(--warn-soft); color: var(--warn); }
+  .chip.st-ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.st-done { background: var(--done); color: var(--muted); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .empty { text-align: center; padding: 22px 16px; color: var(--muted); }
+  .empty strong { display: block; color: var(--ink); font-size: 16.5px; margin-bottom: 4px; }
+  .btn { appearance: none; border: 0; border-radius: 13px; padding: 13px 16px; font-size: 16.5px; font-weight: 800;
+    background: var(--accent); color: #fff; cursor: pointer; width: 100%; margin-top: 8px; }
+  .btn.ok { background: var(--brand); border-bottom: 2px solid var(--gold); }
+  @media (prefers-color-scheme: dark) { .btn { color: #0E1320; } .btn.ok { background: var(--gold); } }
+  .btn.sub { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .btn:disabled { opacity: .5; }
+  input[type=password], input[type=text], textarea { width: 100%; font-size: 16px; padding: 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-family: inherit; }
+  textarea { min-height: 120px; line-height: 1.6; }
+  label.f { display: block; font-size: 13px; color: var(--muted); font-weight: 700; margin: 10px 0 4px; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 14.5px; margin-top: 12px; color: var(--muted); }
+  .steps { padding-left: 1.3em; margin: 6px 0 0; } .steps li { margin: 6px 0; }
+  .back { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); text-decoration: none; font-weight: 800; margin: 2px 0 10px; }
+  .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+  .thumb { width: 100%; height: auto; border-radius: 10px; display: block; border: 1px solid var(--line); }
+  .actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line);
+    padding: 8px 16px calc(env(safe-area-inset-bottom) + 10px); }
+  .actions .row { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
+  .actions .row + .row { margin-top: 6px; }
+  .actions .btn { margin-top: 0; }
+  .actions .btn.sub { flex: 0 0 34%; font-size: 15px; }
+  .actions .btn.small { font-size: 14px; padding: 8px; flex: 1; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.8; }
+  .label { font-size: 13px; color: var(--muted); font-weight: 800; margin: 0 0 6px; }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .tools .btn { margin-top: 0; font-size: 15px; padding: 11px 8px; }
+  .stars { display: flex; gap: 6px; }
+  .stars button { appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--line); font-size: 26px; line-height: 1;
+    width: 48px; height: 48px; border-radius: 12px; cursor: pointer; }
+  .stars button.on { color: #C9A100; border-color: #C9A100; }
+  .star-line { color: #C9A100; letter-spacing: 1px; }
+  .counts { display: flex; gap: 10px; margin-bottom: 4px; }
+  .counts div { flex: 1; text-align: center; background: var(--accent-soft); border-radius: 12px; padding: 8px 0; }
+  .counts b { display: block; font-size: 24px; color: var(--accent); line-height: 1.3; }
+  .counts span { font-size: 13px; color: var(--muted); }
+  .note { white-space: pre-wrap; font-size: 15px; }
+  details.card summary { font-weight: 800; cursor: pointer; }
+  /* 報告・改善案の中身 */
+  .md { overflow-wrap: anywhere; }
+  .md h1 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 21px; line-height: 1.5; margin: 0 0 12px; }
+  .md h2 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 18px; margin: 24px 0 8px; padding: 4px 12px; background: var(--accent-soft); }
+  .md h3, .md h4 { font-size: 16px; margin: 18px 0 6px; padding-left: 10px; border-left: 2px solid var(--accent); }
+  .md p { margin: 8px 0; font-size: 15.5px; } .md ul, .md ol { padding-left: 1.3em; margin: 6px 0; font-size: 15.5px; } .md li { margin: 3px 0; }
+  .md a { color: var(--accent); }
+  .md blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--line); color: var(--muted); }
+  .md pre { white-space: pre-wrap; background: var(--bg); padding: 10px; border-radius: 8px; font-size: 13px; }
+  .md code { background: var(--bg); padding: 0 4px; border-radius: 4px; font-size: 14px; }
+  .tbl { overflow-x: auto; margin: 8px 0; -webkit-overflow-scrolling: touch; }
+  .tbl table { border-collapse: collapse; font-size: 13.5px; }
+  .tbl th, .tbl td { border: 1px solid var(--line); padding: 5px 8px; text-align: center; white-space: nowrap; }
+  .tbl th { background: var(--accent-soft); }
+  #toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 70px); transform: translateX(-50%); z-index: 20;
+    background: var(--ink); color: var(--bg); padding: 8px 18px; border-radius: 999px; font-size: 14.5px; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-180.png" alt="">
+  <h1>花紋マップ<small>Googleマップの確認</small></h1>
+  <button class="iconbtn" id="reload" aria-label="最新にする">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+  </button>
+  <button class="iconbtn" id="gear" aria-label="設定">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+<main id="view"><div class="loading">読み込み中…</div></main>
+<div class="actions" id="actions" hidden></div>
+<div id="toast" hidden></div>
+
+<script type="module">
+// ============================================================
+// 花紋マップ（Googleマップの登録の確認アプリ。先生専用）
+// ・中身は GitHub の非公開の保管場所（kamon-meo）から読む。先生が押した操作だけを書き込む
+// ・Googleマップには何も出さない。承認した投稿・返信は、先生がこの画面から写して、Googleマップに貼る
+// ・GitHub の鍵は、このiPhoneの中にだけ保存する（インサイトのアプリとは別の場所）
+// ・状態の動きと、保存のぶつかりの扱いは logic.js（試験は test/）
+// ============================================================
+import { nameCheck, nextState, actionsFor, withRetry, nextReviewId, renderMd, esc } from './logic.js';
+
+const VERSION = 'v1.0'; // 2026-12-06 最初の版
+const OWNER = 'GenseiTachibana';
+const REPO = 'kamon-meo';
+const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+const VAPID = 'BARm9b-LbvO2M_RKb2bWWPw5X4LkKr8Z7E0dLxS5Zpdme9PTK0nV1OFce01fOsS0_Ok_g0T22UH87BWYn-aSxCE';
+const F = {
+  posts: '投稿/状態.json', reviews: '口コミ/口コミ.json', counts: '口コミ/数え.json', props: '改善案.json',
+  marks: '仕組み/名前の目印.json', subs: '.push/subscriptions.json',
+};
+// 名前の目印のファイルが保管場所にないときだけ使う（中身は 仕組み/名前の目印.json と同じ）
+const DEFAULT_MARKS = {
+  '止める': ['ローカルガイド', '件のクチコミ', '件の写真', 'オーナーからの返信'],
+  '確かめる': ['さん', '様', '氏', '\\d+ ?(か月|ヶ月|週間|日|年|時間|分)前'],
+};
+const MAPS_APP = 'comgooglemaps://';
+const MAPS_WEB = 'https://www.google.com/maps';
+const $view = document.getElementById('view');
+const $actions = document.getElementById('actions');
+const WD = '日月火水木金土';
+
+// ---------- 保存（このiPhoneの中だけ。インサイトのアプリと同じ場所に置かないよう、名前を km にする） ----------
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (_) {} },
+};
+function idb(mode, fn) {
+  return new Promise((resolve) => {
+    try {
+      const open = indexedDB.open('km', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('kv');
+      open.onerror = () => resolve(null);
+      open.onsuccess = () => {
+        const tx = open.result.transaction('kv', mode);
+        const req = fn(tx.objectStore('kv'));
+        tx.oncomplete = () => resolve(req && req.result);
+        tx.onerror = () => resolve(null);
+      };
+    } catch (_) { resolve(null); }
+  });
+}
+const keyGet = (k) => store.get('km_' + k);
+async function keySet(k, v) {
+  if (v) { store.set('km_' + k, v); await idb('readwrite', (s) => s.put(v, k)); }
+  else { store.del('km_' + k); await idb('readwrite', (s) => s.delete(k)); }
+}
+async function restoreKeys() {
+  if (!keyGet('token')) { const v = await idb('readonly', (s) => s.get('token')); if (v) store.set('km_token', v); }
+}
+const ready = () => !!keyGet('token');
+
+// ---------- GitHub ----------
+const encPath = (p) => p.split('/').map(encodeURIComponent).join('/');
+const toB64 = (str) => btoa(unescape(encodeURIComponent(str)));
+const fromB64 = (b64) => decodeURIComponent(escape(atob(b64.replace(/\n/g, ''))));
+async function gh(path, opts = {}, accept = 'application/vnd.github+json') {
+  const res = await fetch(API + path, { ...opts, cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + keyGet('token'), Accept: accept, 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) } });
+  if (res.status === 401 || res.status === 403) throw new Error('KEY');
+  return res;
+}
+async function ghGetJSON(path) {
+  const res = await gh('/contents/' + encPath(path));
+  if (res.status === 404) return { data: null, sha: null };
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  return { data: JSON.parse(fromB64(j.content)), sha: j.sha };
+}
+async function ghRaw(path) {
+  const res = await gh('/contents/' + encPath(path), {}, 'application/vnd.github.raw+json');
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res;
+}
+async function ghRawJSON(path) { const r = await ghRaw(path); return r ? r.json() : null; }
+async function ghText(path) { const r = await ghRaw(path); return r ? r.text() : null; }
+async function ghBlob(path) {
+  const r = await ghRaw(path); if (!r) return null;
+  return new Blob([await r.arrayBuffer()], { type: /\.png$/i.test(path) ? 'image/png' : 'image/jpeg' });
+}
+async function ghList(dir) {
+  const res = await gh('/contents/' + encPath(dir));
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  return Array.isArray(j) ? j : [];
+}
+// JSON は字下げ2・末尾に改行（クラウドの道具と同じ形）
+async function ghPutJSON(path, data, sha, message) {
+  const res = await gh('/contents/' + encPath(path), { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, content: toB64(JSON.stringify(data, null, 2) + '\n'), ...(sha ? { sha } : {}) }) });
+  if (res.status === 409 || res.status === 422) throw Object.assign(new Error('CONFLICT'), { status: res.status });
+  if (!res.ok) throw new Error('SAVE ' + res.status);
+}
+// 保存はすべてこれを通す：読み直して自分の変更だけを当て、クラウドとぶつかったら取り直して当て直す
+const change = (path, mutate, message) =>
+  withRetry(() => ghGetJSON(path), (data, sha) => ghPutJSON(path, data, sha, message), mutate);
+
+// ---------- 表示の部品 ----------
+const isoJST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19) + '+09:00';
+const todayJST = () => isoJST().slice(0, 10);
+function jpDay(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  return `${+m[2]}/${+m[3]}（${WD[new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()]}）`;
+}
+function jpWhen(s) {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  return m ? `${jpDay(s)} ${+m[4]}:${m[5]}` : '';
+}
+const STATE_CLASS = {
+  '承認待ち': 'st-wait', 'お願い中': 'st-wait', '承認': 'st-ok', '承認（作業待ち）': 'st-ok',
+  '貼った': 'st-done', '返した': 'st-done', '済み': 'st-done', '出さない': 'st-done', '見送り': 'st-done', '自動で反映済み': 'st-done',
+};
+const chip = (t, cls = '') => t ? `<span class="chip ${cls}">${esc(t)}</span>` : '';
+const stChip = (s) => chip(s, STATE_CLASS[s] || '');
+const starLine = (n) => { const k = Math.max(0, Math.min(5, Number(n) || 0)); return `<span class="star-line">${'★'.repeat(k)}${'☆'.repeat(5 - k)}</span>`; };
+const snippet = (s, n = 42) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return [...t].length > n ? [...t].slice(0, n).join('') + '…' : t; };
+const charCount = (s) => [...String(s || '').trim()].length;
+const back = (href = '#/', label = 'ホームへ') => `<a class="back" href="${href}">‹ ${label}</a>`;
+function hideActions() { $actions.hidden = true; $actions.innerHTML = ''; }
+function setActions(html) { $actions.innerHTML = html; $actions.hidden = false; }
+function busy(msg) { setActions(`<div class="row"><button class="btn" disabled style="flex:1">${esc(msg)}</button></div>`); }
+let toastTimer = 0;
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+function failText(e) {
+  if (e && e.message === 'KEY') return 'GitHubの鍵が正しくないか、書き込みの許可がないか、期限が切れています。設定（右上の歯車）で入れ直してください。';
+  if (e && String(e.message).startsWith('この操作はできません')) return '画面を開いたあとに、状態が変わっていました。読み込み直します。';
+  return '保存できませんでした：' + (e && e.message);
+}
+// 画面の切り替えが重なったとき、古い読み込みで画面を上書きしないための番号
+let seq = 0, lastLoad = 0;
+function loadErr(e, my) {
+  if (my !== seq) return;
+  if (e && e.message === 'KEY') { showSetup('GitHubの鍵が正しくないか、期限が切れています。新しい鍵を入れてください。'); return; }
+  $view.innerHTML = `${back()}<div class="banner err">読み込めませんでした（${esc(e && e.message)}）。電波の良いところで右上の↻を押してください。</div>`;
+}
+
+// ---------- 写す・保存する・開く ----------
+async function copyText(text, label) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy'); ta.remove();
+    if (!ok) { alert('写せませんでした。文を長押しして写してください。'); return; }
+  }
+  toast(`${label}を写しました`);
+}
+async function saveImage(blob, name) {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); }
+    catch (e) { if (e.name !== 'AbortError') alert('保存できませんでした：' + e.message); }
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+// Googleマップのアプリを開く。入っていなければ、ブラウザのGoogleマップを開く
+function openMaps() {
+  const t = Date.now();
+  location.href = MAPS_APP;
+  setTimeout(() => { if (document.visibilityState === 'visible' && Date.now() - t < 4000) window.open(MAPS_WEB, '_blank'); }, 1500);
+}
+
+// ---------- 状態を動かす（表にない動きは nextState が止める） ----------
+function movePost(id, action, extra = {}) {
+  return change(F.posts, (d) => {
+    const all = d || {}; const e = all[id];
+    if (!e) throw new Error('この投稿が見つかりません');
+    all[id] = { ...e, ...extra, '状態': nextState('投稿', e['状態'], action) };
+    return all;
+  }, `アプリ：投稿 ${id} を「${action}」`);
+}
+function moveReply(id, action, extra = {}) {
+  return change(F.reviews, (d) => {
+    const all = d || {}; const e = all[id];
+    if (!e) throw new Error('この口コミが見つかりません');
+    all[id] = { ...e, ...extra, '返信の状態': nextState('返信', e['返信の状態'], action) };
+    return all;
+  }, `アプリ：口コミ ${id} の返信を「${action}」`);
+}
+function moveProp(pid, action, extra = {}) {
+  return change(F.props, (d) => {
+    const data = d || { '一覧': [] };
+    const list = Array.isArray(data['一覧']) ? data['一覧'] : [];
+    const i = list.findIndex((x) => x.ID === pid);
+    if (i < 0) throw new Error('この改善案が見つかりません');
+    const e = list[i];
+    const next = nextState(e['種類'], e['状態'], action);
+    list[i] = { ...e, ...extra, '状態': next, ...(action === '質問' ? { '質問の前': e['状態'] } : {}) };
+    data['一覧'] = list;
+    return data;
+  }, `アプリ：改善案 ${pid} を「${action}」`);
+}
+// 押したあとの共通の流れ：保存中の表示 → 済んだらホームへ。失敗したら理由を出して読み込み直す
+async function act(save, done) {
+  busy('保存しています…');
+  try { await save(); if (done) toast(done); location.hash = '#/'; }
+  catch (e) { alert(failText(e)); route(); }
+}
+// コメントを書く欄（直してほしい・質問・見送りの理由）
+function openNote({ title, hint, placeholder = '', button, required = true }, onSend) {
+  const box = document.getElementById('box');
+  box.innerHTML = `<div class="card"><h3>${esc(title)}</h3><p class="muted">${esc(hint)}</p>
+    <textarea id="note" placeholder="${esc(placeholder)}"></textarea><button class="btn" id="send">${esc(button)}</button></div>`;
+  box.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('send').onclick = () => {
+    const text = document.getElementById('note').value.trim();
+    if (required && !text) return alert('書いてから押してください');
+    onSend(text);
+  };
+}
+
+// ---------- はじめに ----------
+const isStandalone = () => window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function showSetup(msg) {
+  hideActions();
+  const installStep = isStandalone() ? '' : '<li>画面下の共有ボタン（□に↑）→「<b>ホーム画面に追加</b>」を押し、<b>ホーム画面のアイコンから開き直して</b>ください（以下はそこで行います）。</li>';
+  $view.innerHTML = `${msg ? `<div class="banner err">${esc(msg)}</div>` : ''}
+    <div class="card">
+      <img src="logo-symbol.png" alt="" style="display:block;width:56px;height:56px;margin:4px auto 10px">
+      <h3>はじめに（1回だけ）</h3>
+      <ol class="steps">${installStep}
+        <li>GitHubで作った「花紋マップの鍵」（kamon-meo を読み書きできるもの）を入れて「保存」を押してください。</li>
+        <li>保存のあと、設定（右上の歯車）で「通知を受け取る」を押してください。</li>
+      </ol>
+      <label class="f">GitHubの鍵（github_pat_ で始まる）${keyGet('token') ? '　<b>保存済み</b>' : ''}</label>
+      <input type="password" id="tok" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn" id="saveKey">保存</button>
+      <p class="muted">鍵はこのiPhoneの中にだけ保存されます。GitHubの保管場所 kamon-meo を読むことと、先生が押した操作を記録することにだけ使います。</p>
+    </div>`;
+  document.getElementById('saveKey').onclick = async () => {
+    const t = document.getElementById('tok').value.trim();
+    if (!t) return alert('鍵を入れてから「保存」を押してください');
+    await keySet('token', t); route();
+  };
+}
+
+// ---------- ホーム ----------
+async function loadAll() {
+  const [posts, reviews, props, counts] = await Promise.all([ghRawJSON(F.posts), ghRawJSON(F.reviews), ghRawJSON(F.props), ghRawJSON(F.counts)]);
+  return { posts: posts || {}, reviews: reviews || {}, props: props || { '一覧': [] }, counts: counts || { 'お願いした': [] } };
+}
+const postCard = ([id, p]) => `<a class="card" href="#/p/${encodeURIComponent(id)}">
+  <div class="chips">${chip('投稿')}${stChip(p['状態'])}${chip(p['話題'])}${p['試験'] ? chip('試し') : ''}</div>
+  <h3>${esc(jpDay(p['作成日']) || id)}の投稿</h3></a>`;
+const reviewCard = ([id, r]) => `<a class="card" href="#/r/${encodeURIComponent(id)}">
+  <div class="chips">${chip('口コミ')}${stChip(r['返信の状態'])}${starLine(r['星'])}${r['試験'] ? chip('試し') : ''}</div>
+  <h3>${esc(snippet(r['本文']))}</h3></a>`;
+const propCard = (m) => `<a class="card" href="#/m/${encodeURIComponent(m.ID)}">
+  <div class="chips">${chip(m['種類'])}${stChip(m['状態'])}</div><h3>${esc(m['題'] || m.ID)}</h3></a>`;
+function reportTitle(path) {
+  const w = String(path).match(/週報\/(\d{4}-\d{2}-\d{2})\.md$/);
+  if (w) return `${jpDay(w[1])}の週報`;
+  const m = String(path).match(/月報\/(\d{4})-(\d{2})\.md$/);
+  if (m) return `${m[1]}年${+m[2]}月の月報`;
+  return String(path).split('/').pop();
+}
+
+async function renderHome() {
+  const my = ++seq;
+  hideActions();
+  if (!ready()) return showSetup();
+  if (!$view.querySelector('.home')) $view.innerHTML = '<div class="loading">読み込み中…</div>';
+  let all;
+  try { all = await loadAll(); } catch (e) { return loadErr(e, my); }
+  if (my !== seq) return;
+  lastLoad = Date.now();
+  const { posts, reviews, props, counts } = all;
+  const P = Object.entries(posts).sort((a, b) => String(b[1]['作成日'] || '').localeCompare(String(a[1]['作成日'] || '')) || b[0].localeCompare(a[0]));
+  const R = Object.entries(reviews).sort((a, b) => b[0].localeCompare(a[0]));
+  const M = (Array.isArray(props['一覧']) ? props['一覧'] : []).slice().sort((a, b) => String(b.ID).localeCompare(String(a.ID)));
+  const pState = (s) => P.filter(([, p]) => s.includes(p['状態']));
+  const rState = (s) => R.filter(([, r]) => s.includes(r['返信の状態']));
+  const askM = M.filter((m) => (m['種類'] === '登録' && m['状態'] === '承認待ち') || (m['種類'] === 'お願い' && m['状態'] === 'お願い中'));
+  const ask = [...pState(['承認待ち']).map(postCard), ...rState(['承認待ち']).map(reviewCard), ...askM.map(propCard)];
+  const todo = [...pState(['承認']).map(postCard), ...rState(['承認']).map(reviewCard), ...M.filter((m) => m['状態'] === '承認（作業待ち）').map(propCard)];
+  const work = [...pState(['直してほしい']).map(postCard), ...rState(['下書き待ち', '直してほしい']).map(reviewCard), ...M.filter((m) => m['状態'] === '質問中').map(propCard)];
+  const latest = P[0];
+  const shown = latest && ['承認待ち', '承認', '直してほしい'].includes(latest[1]['状態']);
+  const got = R.filter(([, r]) => !r['試験']).length;
+  const asked = (Array.isArray(counts['お願いした']) ? counts['お願いした'] : []).length;
+  const wk = props['最新の週報'];
+  const auto = M.filter((m) => m['種類'] === '手順' && m['状態'] === '自動で反映済み').slice(0, 5);
+  const past = pState(['貼った', '出さない']).filter((x) => x !== latest).slice(0, 3);
+
+  let html = `<div class="home"><div class="section-title">確認をお願いします（${ask.length}件）</div>`;
+  html += ask.length ? ask.join('') : '<div class="card empty"><strong>確認待ちはありません</strong>投稿と改善案は毎週月曜の朝、口コミへの返信は毎日12:30に届きます。</div>';
+  if (todo.length) html += `<div class="section-title">貼る・返す・作業をお待ちしています（${todo.length}件）</div>${todo.join('')}`;
+  if (work.length) html += `<div class="section-title">Claude が作っています</div>${work.join('')}`;
+  if (latest && !shown) html += `<div class="section-title">今週の投稿</div>${postCard(latest)}`;
+  html += `<div class="section-title">口コミ</div><div class="card">
+    <div class="counts"><div><b>${asked}</b><span>お願いした</span></div><div><b>${got}</b><span>届いた</span></div></div>
+    <button class="btn" id="paste">届いた口コミを貼る</button>
+    <button class="btn sub" id="asked">口コミをお願いした（＋1）</button>
+    <p class="muted" style="margin:8px 0 0">依頼が終わった方には、どなたにも同じ文でお願いします。</p></div>`;
+  html += '<div class="section-title">週報・月報</div>';
+  if (wk) html += `<a class="card" href="#/report/${encodeURIComponent(wk)}"><div class="chips">${chip('最新')}</div><h3>${esc(reportTitle(wk))}</h3></a>`;
+  html += '<a class="card" href="#/reports"><h3>週報・月報の一覧</h3></a>';
+  if (auto.length) html += `<div class="section-title">Claude が自動で直した手順（最近）</div>${auto.map(propCard).join('')}`;
+  if (past.length) html += `<div class="section-title">これまでの投稿</div>${past.map(postCard).join('')}`;
+  html += '</div>';
+  $view.innerHTML = html;
+  document.getElementById('paste').onclick = () => { location.hash = '#/r/new'; };
+  document.getElementById('asked').onclick = (ev) => countAsked(ev.currentTarget);
+}
+
+async function countAsked(btn) {
+  if (!confirm('口コミをお願いしたことを、今日の日付で1件記録します。よろしいですか？')) return;
+  btn.disabled = true;
+  try {
+    const d = await change(F.counts, (data) => {
+      const c = data || {};
+      c['お願いした'] = [...(Array.isArray(c['お願いした']) ? c['お願いした'] : []), todayJST()];
+      return c;
+    }, 'アプリ：口コミのお願いを1件記録');
+    toast(`記録しました（これまでに${d['お願いした'].length}件）`);
+  } catch (e) { alert(failText(e)); }
+  renderHome();
+}
+
+// ---------- 投稿 ----------
+async function renderPost(id) {
+  const my = ++seq;
+  hideActions(); window.scrollTo(0, 0);
+  $view.innerHTML = '<div class="loading">読み込み中…</div>';
+  let p, text;
+  try {
+    const posts = (await ghRawJSON(F.posts)) || {};
+    p = posts[id];
+    if (!p) throw new Error('この投稿が見つかりません');
+    text = await ghText(p['本文']);
+    if (text == null) throw new Error('本文のファイルが見つかりません');
+  } catch (e) { return loadErr(e, my); }
+  if (my !== seq) return;
+  text = text.trim();
+  const s = p['状態'];
+  let html = `${back()}<div class="chips" style="margin-bottom:6px">${chip('投稿')}${stChip(s)}${chip(p['話題'])}${p['試験'] ? chip('試し') : ''}</div>
+    <p class="muted" style="margin:0 0 10px">${esc(jpDay(p['作成日']))}に作成／${charCount(text)}字</p>`;
+  if (s === '直してほしい') html += `<div class="banner warn"><b>直してほしい点をお伝えしました。</b>次の12:30に直して、もう一度お届けします。<div class="note">${esc(p['先生のコメント'])}</div></div>`;
+  if (s === '承認') html += `<div class="banner ok"><b>承認済みです。</b>次の順で、Googleマップに貼ってください。
+    <ol class="steps"><li>下の「文を写す」「画像を保存」「リンクを写す」</li>
+    <li>「Googleマップを開く」→ 花紋の登録 → 最新情報（投稿）を追加 → 文を貼り、画像を選び、ボタン「詳細」にリンクを入れる</li>
+    <li>このアプリに戻って「貼った」を押す</li></ol></div>`;
+  if (s === '貼った') html += `<div class="banner ok">${esc(jpWhen(p['貼った日時']) || '')} にGoogleマップに貼りました。</div>`;
+  if (s === '出さない') html += `<div class="banner">出さないことにした投稿です。${p['先生のコメント'] ? `<div class="note">${esc(p['先生のコメント'])}</div>` : ''}</div>`;
+  html += `<div class="card"><p class="label">Googleマップに貼る文</p><div class="text">${esc(text)}</div></div>`;
+  if (p['画像']) html += `<div class="card"><p class="label">画像</p><div id="imgbox"><div class="loading">画像を読み込んでいます…</div></div></div>`;
+  if (p['リンク']) html += `<div class="card"><p class="label">ボタン「詳細」のリンク</p><div class="text" style="font-size:14px">${esc(p['リンク'])}</div></div>`;
+  if (s === '承認') html += `<div class="tools"><button class="btn sub" id="cpText">文を写す</button><button class="btn sub" id="svImg" ${p['画像'] ? '' : 'disabled'}>画像を保存</button>
+    <button class="btn sub" id="cpLink" ${p['リンク'] ? '' : 'disabled'}>リンクを写す</button><button class="btn sub" id="maps">Googleマップを開く</button></div>`;
+  if (p['広告ルールの点検']) html += `<details class="card" style="margin-top:12px"><summary>広告ルールの点検</summary><div class="md">${renderMd(p['広告ルールの点検'])}</div></details>`;
+  html += '<div id="box"></div>';
+  $view.innerHTML = html;
+
+  let blob = null;
+  if (p['画像']) {
+    ghBlob(p['画像']).then((b) => {
+      const box = document.getElementById('imgbox'); if (!box || my !== seq) return;
+      if (!b) { box.innerHTML = '<div class="banner err">画像のファイルが見つかりません。</div>'; return; }
+      blob = b; const img = new Image(); img.className = 'thumb'; img.alt = '投稿の画像'; img.src = URL.createObjectURL(b);
+      box.innerHTML = ''; box.appendChild(img);
+    }).catch(() => { const box = document.getElementById('imgbox'); if (box) box.innerHTML = '<div class="banner err">画像を読み込めませんでした。電波の良いところで開き直してください。</div>'; });
+  }
+
+  if (s === '承認待ち') {
+    setActions(`<div class="row"><button class="btn sub" id="fix">直してほしい</button><button class="btn ok" id="ok">承認</button></div>
+      <div class="row"><button class="btn sub small" id="drop">出さない</button></div>`);
+    document.getElementById('ok').onclick = async () => {
+      // 画面を開いたあとに文が作り直されていたら、読んだものと違うので、読み直していただく
+      try { const fresh = await ghText(p['本文']); if (fresh != null && fresh.trim() !== text) { alert('この投稿は、画面を開いたあとに新しくなっています。読み込み直しますので、もう一度ご確認ください。'); return route(); } } catch (_) {}
+      if (!confirm('この投稿を承認します。承認のあと、Googleマップに貼っていただきます。よろしいですか？')) return;
+      act(() => movePost(id, '承認', { '承認日時': isoJST() }), '承認しました');
+    };
+    document.getElementById('fix').onclick = () => openNote({ title: '直してほしいところ', hint: '直してほしい点を書いてください（音声入力も使えます）。次の12:30に直して、もう一度お届けします。',
+      placeholder: '例：最初の文をもっと短く。相続の期限の話を足してください。', button: '送る' },
+      (t) => act(() => movePost(id, '直してほしい', { '先生のコメント': t }), 'お伝えしました'));
+    document.getElementById('drop').onclick = () => openNote({ title: 'この投稿を出さない', hint: '出さない理由があれば書いてください（なくても大丈夫です）。', button: '出さないことにする', required: false },
+      (t) => act(() => movePost(id, '出さない', t ? { '先生のコメント': t } : {}), '出さないことにしました'));
+  } else if (s === '承認') {
+    document.getElementById('cpText').onclick = () => copyText(text, '文');
+    document.getElementById('cpLink').onclick = () => copyText(p['リンク'] || '', 'リンク');
+    document.getElementById('svImg').onclick = () => blob ? saveImage(blob, String(p['画像']).split('/').pop()) : alert('画像の読み込みを待ってから押してください');
+    document.getElementById('maps').onclick = openMaps;
+    setActions('<div class="row"><button class="btn ok" id="done" style="flex:1">Googleマップに貼った</button></div>');
+    document.getElementById('done').onclick = () => {
+      if (!confirm('Googleマップに貼りましたか？（「貼った」と記録します）')) return;
+      act(() => movePost(id, '貼った', { '貼った日時': isoJST() }), '記録しました');
+    };
+  }
+}
+
+// ---------- 口コミを貼る ----------
+function renderNewReview() {
+  ++seq;
+  hideActions(); window.scrollTo(0, 0);
+  $view.innerHTML = `${back()}
+    <div class="card"><h3>届いた口コミを貼る</h3>
+      <p class="muted">Googleマップの口コミの<b>本文だけ</b>を貼ってください。書いた人の名前、「ローカルガイド」「〇件のクチコミ」「〇か月前」などの行は入れないでください。</p>
+      <label class="f">星の数</label>
+      <div class="stars" id="stars">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" aria-label="星${n}つ">★</button>`).join('')}</div>
+      <label class="f">口コミの本文</label>
+      <textarea id="rtext" placeholder="ここに本文を貼る"></textarea>
+      <label class="check"><input type="checkbox" id="rtest"> 試しの口コミ（数えません）</label>
+    </div>`;
+  let star = 0;
+  const btns = [...document.querySelectorAll('#stars button')];
+  btns.forEach((b) => { b.onclick = () => { star = Number(b.dataset.n); btns.forEach((x) => x.classList.toggle('on', Number(x.dataset.n) <= star)); }; });
+  const showSave = () => {
+    setActions('<div class="row"><button class="btn ok" id="save" style="flex:1">保存する</button></div>');
+    document.getElementById('save').onclick = doSave;
+  };
+  async function doSave() {
+    const text = document.getElementById('rtext').value.trim();
+    const test = document.getElementById('rtest').checked;
+    if (!star) return alert('星の数を選んでください');
+    if (!text) return alert('口コミの本文を貼ってください');
+    busy('確かめています…');
+    let marks;
+    try { marks = (await ghRawJSON(F.marks)) || DEFAULT_MARKS; }
+    catch (e) { alert(failText(e)); return showSave(); }
+    const { block, confirm: found } = nameCheck(text, marks);
+    if (block.length) { alert(`名前や日付の行を消してから保存してください。\n（見つけた言葉：${block.join('・')}）`); return showSave(); }
+    if (found.length && !confirm(`次の言葉があります：${found.join('・')}\n書いた人の名前や、書いた日が残っていないか確かめてください。このまま保存しますか？`)) return showSave();
+    let newId = '';
+    busy('保存しています…');
+    try {
+      await change(F.reviews, (d) => {
+        const all = d || {};
+        const same = Object.entries(all).find(([, r]) => String(r['本文'] || '').normalize('NFKC').trim() === text.normalize('NFKC'));
+        if (same) throw new Error(`同じ口コミが、すでに ${same[0]} として貼られています`);
+        newId = nextReviewId(Object.keys(all));
+        all[newId] = { '星': star, '本文': text, '貼った日時': isoJST(), '返信の状態': '下書き待ち', '返信': `口コミ/返信/${newId}.txt`,
+          '広告ルールの点検': '', '先生のコメント': '', '返した日時': '', ...(test ? { '試験': true } : {}) };
+        return all;
+      }, `アプリ：口コミを1件貼った${test ? '（試し）' : ''}`);
+      alert(`保存しました（${newId}）。返信の下書きは、次の12:30に作ります。`);
+      location.hash = '#/';
+    } catch (e) { alert(e.message === 'KEY' ? failText(e) : '保存できませんでした：' + e.message); showSave(); }
+  }
+  showSave();
+}
+
+// ---------- 口コミへの返信 ----------
+async function renderReply(id) {
+  const my = ++seq;
+  hideActions(); window.scrollTo(0, 0);
+  $view.innerHTML = '<div class="loading">読み込み中…</div>';
+  let r, reply = null;
+  try {
+    const reviews = (await ghRawJSON(F.reviews)) || {};
+    r = reviews[id];
+    if (!r) throw new Error('この口コミが見つかりません');
+    if (r['返信'] && ['承認待ち', '承認', '返した', '直してほしい'].includes(r['返信の状態'])) reply = await ghText(r['返信']);
+  } catch (e) { return loadErr(e, my); }
+  if (my !== seq) return;
+  const s = r['返信の状態'];
+  reply = reply == null ? null : reply.trim();
+  let html = `${back()}<div class="chips" style="margin-bottom:6px">${chip('口コミ')}${stChip(s)}${starLine(r['星'])}${r['試験'] ? chip('試し') : ''}</div>
+    <p class="muted" style="margin:0 0 10px">${esc(id)}／${esc(jpDay(r['貼った日時']))}に貼った口コミ</p>`;
+  if (s === '下書き待ち') html += '<div class="banner">返信の下書きは、次の12:30に作ります。</div>';
+  if (s === '直してほしい') html += `<div class="banner warn"><b>直してほしい点をお伝えしました。</b>次の12:30に直して、もう一度お届けします。<div class="note">${esc(r['先生のコメント'])}</div></div>`;
+  if (s === '承認') html += `<div class="banner ok"><b>承認済みです。</b>次の順で、Googleマップで返信してください。
+    <ol class="steps"><li>下の「文を写す」</li><li>「Googleマップを開く」→ 花紋の登録 → クチコミ → この口コミの「返信」に貼る</li><li>このアプリに戻って「返した」を押す</li></ol></div>`;
+  if (s === '返した') html += `<div class="banner ok">${esc(jpWhen(r['返した日時']) || '')} に返信しました。</div>`;
+  html += `<div class="card"><p class="label">届いた口コミ</p><div class="text">${esc(r['本文'])}</div></div>`;
+  if (reply != null) html += `<div class="card"><p class="label">返信の${s === '返した' ? '文' : '下書き'}（${charCount(reply)}字）</p><div class="text">${esc(reply)}</div></div>`;
+  if (s === '承認') html += '<div class="tools"><button class="btn sub" id="cpText">文を写す</button><button class="btn sub" id="maps">Googleマップを開く</button></div>';
+  if (r['広告ルールの点検']) html += `<details class="card" style="margin-top:12px"><summary>広告ルールの点検</summary><div class="md">${renderMd(r['広告ルールの点検'])}</div></details>`;
+  html += '<div id="box"></div>';
+  $view.innerHTML = html;
+
+  if (s === '承認待ち' && reply != null) {
+    setActions('<div class="row"><button class="btn sub" id="fix">直してほしい</button><button class="btn ok" id="ok">承認</button></div>');
+    document.getElementById('ok').onclick = async () => {
+      try { const fresh = await ghText(r['返信']); if (fresh != null && fresh.trim() !== reply) { alert('この返信は、画面を開いたあとに新しくなっています。読み込み直しますので、もう一度ご確認ください。'); return route(); } } catch (_) {}
+      if (!confirm('この返信を承認します。承認のあと、Googleマップで返信していただきます。よろしいですか？')) return;
+      act(() => moveReply(id, '承認', { '承認日時': isoJST() }), '承認しました');
+    };
+    document.getElementById('fix').onclick = () => openNote({ title: '直してほしいところ', hint: '直してほしい点を書いてください。次の12:30に直して、もう一度お届けします。',
+      placeholder: '例：もう少し短く。お礼の言葉を先に。', button: '送る' },
+      (t) => act(() => moveReply(id, '直してほしい', { '先生のコメント': t }), 'お伝えしました'));
+  } else if (s === '承認') {
+    document.getElementById('cpText').onclick = () => copyText(reply || '', '返信の文');
+    document.getElementById('maps').onclick = openMaps;
+    setActions('<div class="row"><button class="btn ok" id="done" style="flex:1">Googleマップで返した</button></div>');
+    document.getElementById('done').onclick = () => {
+      if (!confirm('Googleマップで返信しましたか？（「返した」と記録します）')) return;
+      act(() => moveReply(id, '返した', { '返した日時': isoJST() }), '記録しました');
+    };
+  }
+}
+
+// ---------- 改善案 ----------
+const PROP_HINT = {
+  '手順': { '自動で反映済み': 'Claude の中の手順を自動で直しました。気になる点があれば「質問」でお聞かせください。' },
+  '登録': { '承認待ち': '承認すると、次の月曜に、登録を変える手順を「お願い」としてお出しします（Googleの許可が下りるまで）。',
+            '承認（作業待ち）': '登録を変え終えたら「済んだ」を押してください。' },
+  'お願い': { 'お願い中': 'お済みになったら「済んだ」を押してください。' },
+};
+const BTN = { '承認': ['ok', '承認'], '見送り': ['sub', '見送り'], '質問': ['sub', '質問する'], '済んだ': ['ok', '済んだ'] };
+async function renderProp(pid) {
+  const my = ++seq;
+  hideActions(); window.scrollTo(0, 0);
+  $view.innerHTML = '<div class="loading">読み込み中…</div>';
+  let m, md = '';
+  try {
+    const props = (await ghRawJSON(F.props)) || { '一覧': [] };
+    m = (Array.isArray(props['一覧']) ? props['一覧'] : []).find((x) => x.ID === pid);
+    if (!m) throw new Error('この改善案が見つかりません');
+    if (m['中身']) md = (await ghText(m['中身'])) || '';
+  } catch (e) { return loadErr(e, my); }
+  if (my !== seq) return;
+  const kind = m['種類'], s = m['状態'];
+  let html = `${back()}<div class="chips" style="margin-bottom:6px">${chip('改善案')}${chip(kind)}${stChip(s)}</div>
+    <p class="muted" style="margin:0 0 10px">${esc(pid)}／${esc(jpDay(m['作成日']))}</p>`;
+  if (s === '質問中') html += `<div class="banner warn"><b>ご質問をお送りしました。</b>次の月曜の朝にお答えします。<div class="note">${esc(m['先生のコメント'])}</div></div>`;
+  else if (m['回答']) html += `<div class="banner ok"><b>ご質問への回答</b><div class="md">${renderMd(m['回答'])}</div></div>`;
+  const hint = PROP_HINT[kind] && PROP_HINT[kind][s];
+  if (hint) html += `<div class="banner">${esc(hint)}</div>`;
+  html += `<div class="card md"><h1>${esc(m['題'] || pid)}</h1>${renderMd(md)}</div><div id="box"></div>`;
+  $view.innerHTML = html;
+
+  const acts = actionsFor(kind, s);
+  if (!acts.length) return;
+  const main = acts.filter((a) => BTN[a][0] === 'ok'), others = acts.filter((a) => BTN[a][0] !== 'ok');
+  setActions(`<div class="row">${[...others, ...main].map((a) => `<button class="btn ${BTN[a][0]}" data-a="${a}">${BTN[a][1]}</button>`).join('')}</div>`);
+  $actions.querySelectorAll('button[data-a]').forEach((b) => {
+    const a = b.dataset.a;
+    b.onclick = () => {
+      if (a === '質問') return openNote({ title: '質問する', hint: '聞きたいことを書いてください。次の月曜の朝にお答えします。', button: '送る' },
+        (t) => act(() => moveProp(pid, '質問', { '先生のコメント': t }), 'お送りしました'));
+      if (a === '見送り') return openNote({ title: '見送る', hint: '見送る理由があれば書いてください（なくても大丈夫です）。', button: '見送る', required: false },
+        (t) => act(() => moveProp(pid, '見送り', t ? { '先生のコメント': t } : {}), '見送りました'));
+      if (a === '承認') { if (!confirm('この改善案を承認します。よろしいですか？')) return; return act(() => moveProp(pid, '承認', { '承認日時': isoJST() }), '承認しました'); }
+      if (a === '済んだ') { if (!confirm('「済んだ」と記録します。よろしいですか？')) return; return act(() => moveProp(pid, '済んだ'), '記録しました'); }
+    };
+  });
+}
+
+// ---------- 週報・月報 ----------
+async function renderReports() {
+  const my = ++seq;
+  hideActions(); window.scrollTo(0, 0);
+  $view.innerHTML = '<div class="loading">読み込み中…</div>';
+  let w, mo;
+  try { [w, mo] = await Promise.all([ghList('報告/週報'), ghList('報告/月報')]); } catch (e) { return loadErr(e, my); }
+  if (my !== seq) return;
+  const files = (x) => x.filter((f) => f.type === 'file' && /\.md$/.test(f.name)).sort((a, b) => b.name.localeCompare(a.name)).slice(0, 12);
+  const card = (f) => `<a class="card" href="#/report/${encodeURIComponent(f.path)}"><h3>${esc(reportTitle(f.path))}</h3></a>`;
+  const M = files(mo), W = files(w);
+  let html = back();
+  html += '<div class="section-title">月報（毎月最初の月曜）</div>' + (M.length ? M.map(card).join('') : '<div class="card empty">まだありません。最初の月報は 2027年1月4日（月）です。</div>');
+  html += '<div class="section-title">週報（毎週月曜の朝）</div>' + (W.length ? W.map(card).join('') : '<div class="card empty">まだありません。最初の週報は 12月14日（月）です。</div>');
+  $view.innerHTML = html;
+}
+async function renderReport(path) {
+  const my = ++seq;
+  hideActions(); window.scrollTo(0, 0);
+  if (!/^報告\/(週報|月報)\/[^/]+\.md$/.test(path)) { $view.innerHTML = `${back('#/reports', '一覧へ')}<div class="banner err">この場所は開けません。</div>`; return; }
+  $view.innerHTML = '<div class="loading">読み込み中…</div>';
+  let text;
+  try { text = await ghText(path); if (text == null) throw new Error('見つかりません'); } catch (e) { return loadErr(e, my); }
+  if (my !== seq) return;
+  $view.innerHTML = `${back('#/reports', '一覧へ')}<div class="chips" style="margin-bottom:8px">${chip(path.includes('月報') ? '月報' : '週報')}</div>
+    <div class="card md">${renderMd(text, { heat: path.startsWith('報告/月報/') })}</div>`;
+}
+
+// ---------- 通知 ----------
+function b64ToU8(b64) {
+  const s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(s); const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function saveSubscription(sub) {
+  const j = sub.toJSON();
+  return change(F.subs, (data) => {
+    const list = (Array.isArray(data) ? data : []).filter((s) => s.endpoint !== j.endpoint);
+    list.push({ ...j, label: 'iPhone', added: new Date().toISOString() });
+    return list;
+  }, 'アプリ：iPhoneの通知を登録');
+}
+async function enablePush(msgEl) {
+  const say = (t, err) => { msgEl.textContent = t; msgEl.className = 'banner' + (err ? ' err' : ''); msgEl.hidden = false; };
+  if (!isStandalone()) return say('ホーム画面に追加したアイコンから開いてから、押してください。', true);
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return say('このiPhoneでは通知が使えません。iOSを16.4以降にしてください。', true);
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return say('通知が許可されていません。iPhoneの「設定」→「通知」→「花紋マップ」で許可してください。', true);
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID) });
+    say('登録しています…');
+    await saveSubscription(sub);
+    store.set('km_push', '1');
+    say('通知の登録ができました。確認をお願いするものができたときに届きます。');
+  } catch (e) { say(e.message === 'KEY' ? 'GitHubの鍵に「書き込み」の許可がないか、期限切れです。' : '登録できませんでした（' + e.message + '）。', true); }
+}
+
+// ---------- 設定 ----------
+function renderSettings() {
+  ++seq;
+  hideActions(); window.scrollTo(0, 0);
+  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const permText = { granted: '許可済み', denied: '拒否（iPhoneの設定で許可してください）', default: 'まだ', unsupported: '使えません（ホーム画面のアイコンから開いてください）' }[perm];
+  $view.innerHTML = `${back()}
+    <div class="card"><h3>通知</h3><p class="muted">状態：${permText}${store.get('km_push') ? '／登録済み' : ''}</p>
+      <div id="pmsg" class="banner" hidden></div>
+      <button class="btn" id="push" ${keyGet('token') ? '' : 'disabled'}>通知を受け取る</button>
+      <button class="btn sub" id="testn">この場で試しに通知を出す</button></div>
+    <div class="card"><h3>GitHubの鍵</h3>
+      <p class="muted">鍵：${keyGet('token') ? '保存済み' : 'まだ'}</p>
+      <label class="f">新しい鍵（入れ替えるときだけ）</label><input type="password" id="tok2" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn sub" id="save2">入れ替える</button>
+      <button class="btn sub" id="check" ${keyGet('token') ? '' : 'disabled'}>GitHubにつながるか確かめる</button>
+      <div id="cmsg" class="banner" hidden></div>
+      <button class="btn danger" id="del">このiPhoneから鍵を消す</button></div>
+    <p class="muted" style="text-align:center">花紋マップ ${VERSION}</p>`;
+  document.getElementById('push').onclick = () => enablePush(document.getElementById('pmsg'));
+  document.getElementById('testn').onclick = async () => {
+    const m = document.getElementById('pmsg');
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification('花紋マップの確認（投稿1）', { body: '（試し）通知はこのように届きます', icon: 'icon-192.png', tag: 'km-test' });
+      m.textContent = '通知を出しました。画面の上に出ていれば成功です。'; m.className = 'banner'; m.hidden = false;
+    } catch (_) { m.textContent = '先に「通知を受け取る」を押して、通知を許可してください。'; m.className = 'banner err'; m.hidden = false; }
+  };
+  document.getElementById('save2').onclick = async () => {
+    const t = document.getElementById('tok2').value.trim();
+    if (!t) return alert('新しい鍵を入れてから押してください');
+    await keySet('token', t); location.hash = '#/';
+  };
+  document.getElementById('check').onclick = async () => {
+    const m = document.getElementById('cmsg');
+    try {
+      const res = await gh('');
+      if (res.status === 404) throw new Error('kamon-meo が見つかりません。鍵の対象に kamon-meo が入っているか確かめてください');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json();
+      m.textContent = `つながりました（${j.full_name}）`; m.className = 'banner ok';
+    } catch (e) { m.textContent = e.message === 'KEY' ? '鍵が正しくないか、期限が切れています。' : 'つながりませんでした：' + e.message; m.className = 'banner err'; }
+    m.hidden = false;
+  };
+  document.getElementById('del').onclick = async () => {
+    if (confirm('このiPhoneから鍵を消しますか？（GitHubの鍵そのものは消えません）')) { await keySet('token', null); location.hash = '#/'; }
+  };
+}
+
+// ---------- 画面の切り替え ----------
+function route() {
+  const h = location.hash || '#/';
+  let m;
+  if (h === '#/settings') return renderSettings();
+  if (!ready()) return renderHome();
+  if (h === '#/r/new') return renderNewReview();
+  if ((m = h.match(/^#\/p\/(.+)$/))) return renderPost(decodeURIComponent(m[1]));
+  if ((m = h.match(/^#\/r\/(.+)$/))) return renderReply(decodeURIComponent(m[1]));
+  if ((m = h.match(/^#\/m\/(.+)$/))) return renderProp(decodeURIComponent(m[1]));
+  if (h === '#/reports') return renderReports();
+  if ((m = h.match(/^#\/report\/(.+)$/))) return renderReport(decodeURIComponent(m[1]));
+  return renderHome();
+}
+window.addEventListener('hashchange', route);
+document.getElementById('gear').onclick = () => { location.hash = location.hash === '#/settings' ? '#/' : '#/settings'; };
+document.getElementById('reload').onclick = async (ev) => {
+  const b = ev.currentTarget; b.classList.add('spin');
+  try { await route(); } finally { b.classList.remove('spin'); }
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (_) {}
+  const h = location.hash || '#/';
+  if ((h === '#/' || h === '#') && Date.now() - lastLoad > 3 * 60 * 1000) renderHome(); // 読んでいる・書いている画面は作り直さない
+});
+try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch (_) {}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+restoreKeys().then(route);
+</script>
+</body>
+</html>
