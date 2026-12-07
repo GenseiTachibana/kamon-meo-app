@@ -10,13 +10,16 @@ const norm = (s) => String(s ?? '').normalize('NFKC');
 // 止める：あれば保存しない。確かめる：あれば先生に確かめてから保存する（見つけた文字を返す）。
 export function nameCheck(text, marks) {
   const t = norm(text);
-  const block = (marks['止める'] || []).filter((m) => t.includes(m));
-  const confirm = [];
-  for (const pat of marks['確かめる'] || []) {
-    const m = t.match(new RegExp(pat));
-    if (m) confirm.push(m[0]);
-  }
-  return { block, confirm };
+  // 「止める」「確かめる」はどちらも正規表現（2026-12-07 止めるも正規表現に）。当たった文字を返す
+  const hits = (pats) => {
+    const out = [];
+    for (const pat of pats || []) {
+      const m = t.match(new RegExp(pat));
+      if (m) out.push(m[0]);
+    }
+    return out;
+  };
+  return { block: hits(marks['止める']), confirm: hits(marks['確かめる']) };
 }
 
 // 状態の動き（アプリが動かすものだけ。クラウドが動かすものは入れない）

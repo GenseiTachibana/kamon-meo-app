@@ -5,11 +5,20 @@ import { nameCheck, nextState, actionsFor, withRetry, heat, nextReviewId, render
 
 // 部屋の 仕組み/名前の目印.json と同じ中身（アプリは本番では GitHub から読む）
 const MARKS = {
-  '止める': ['ローカルガイド', '件のクチコミ', '件の写真', 'オーナーからの返信'],
+  '止める': ['ローカル\\s*ガイド', '件の\\s*クチコミ', 'クチコミ\\s*[\\d,]+\\s*件', '件の写真', '写真\\s*[\\d,]+\\s*枚', 'オーナーからの返信'],
   '確かめる': ['さん', '様', '氏', '\\d+ ?(か月|ヶ月|週間|日|年|時間|分)前'],
 };
 
 test('止める目印', () => assert.ok(nameCheck('山田太郎\nローカルガイド・12件のクチコミ\nよかった', MARKS).block.length));
+// 2026-12-07 最後の見直し：書いた人の行の書き方は1つではない。「止める」も正規表現で見る
+test('止める目印（クチコミ 3 件・写真 1 枚の形）', () => {
+  assert.ok(nameCheck('山田太郎\nクチコミ3件・写真1枚\nよかった', MARKS).block.length);
+  assert.ok(nameCheck('山田太郎\nクチコミ 3 件\n1 か月前\n丁寧でした', MARKS).block.length);
+  assert.ok(nameCheck('山田太郎\nローカル ガイド・クチコミ 12 件・写真 3 枚\n丁寧でした', MARKS).block.length);
+});
+test('本文の数字や「写真」だけでは止めない', () => {
+  assert.equal(nameCheck('相談は3件目でしたが、写真で書類を送れて助かりました。', MARKS).block.length, 0);
+});
 test('確かめる目印', () => { const r = nameCheck('田中さんが親切', MARKS); assert.equal(r.block.length, 0); assert.ok(r.confirm.length); });
 test('半角カナや全角の数字も、文字をそろえてから見る', () => {
   assert.deepEqual(nameCheck('ﾛｰｶﾙｶﾞｲﾄﾞ', MARKS).block, ['ローカルガイド']);
